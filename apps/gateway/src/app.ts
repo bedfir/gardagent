@@ -6,7 +6,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastif
 import type { Store } from "@gardagent/core";
 import { AuthFailureLimiter, authSummaryRow, UNAUTHENTICATED_BODY_LIMIT } from "./auth-limiter.js";
 import { DEFAULT_AUTH_FAIL_LIMIT, DEFAULT_AUTH_FAIL_WINDOW_MS } from "./config.js";
-import { AgentUnverifiableError, createGovernance } from "./shared.js";
+import { AgentUnverifiableError, createGovernance, noRedirectFetch } from "./shared.js";
 import { ApprovalHub } from "./approvals.js";
 import { registerAdmin } from "./admin.js";
 import { registerAnthropic } from "./anthropic.js";
@@ -164,10 +164,11 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   });
   app.get("/", async (_request, reply) => reply.code(302).header("Location", "/console/").send());
   const approvals = new ApprovalHub(deps.store, deps.config.approvalPollMs);
-  registerProxy(app, { config: deps.config, store: deps.store, fetch: deps.fetch ?? fetch });
-  registerAnthropic(app, { config: deps.config, store: deps.store, fetch: deps.fetch ?? fetch });
+  const upstreamFetch = noRedirectFetch(deps.fetch ?? fetch);
+  registerProxy(app, { config: deps.config, store: deps.store, fetch: upstreamFetch });
+  registerAnthropic(app, { config: deps.config, store: deps.store, fetch: upstreamFetch });
   if (Object.keys(deps.config.mcpServers).length > 0) {
-    registerMcp(app, { config: deps.config, store: deps.store, approvals, fetch: deps.fetch ?? fetch });
+    registerMcp(app, { config: deps.config, store: deps.store, approvals, fetch: upstreamFetch });
   }
   registerAdmin(app, { config: deps.config, store: deps.store, approvals });
 

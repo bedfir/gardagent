@@ -28,6 +28,7 @@ export interface FetchCall {
   url: string;
   headers: Record<string, string>;
   body: Record<string, any>;
+  redirect?: string;
 }
 
 export type Responder = (call: FetchCall) => Response | Promise<Response>;
@@ -39,6 +40,7 @@ export function fakeFetch(responder: Responder) {
       url: String(input),
       headers: Object.fromEntries(new Headers(init?.headers).entries()),
       body: JSON.parse(String(init?.body ?? "{}")),
+      redirect: init?.redirect,
     };
     calls.push(call);
     return responder(call);

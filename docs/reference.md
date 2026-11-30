@@ -44,6 +44,14 @@ GARDAGENT_MCP_SERVERS={"erp":{"url":"https://mcp.example.com/mcp","headers":{"Au
 
 READ tools follow the normal `allowedTools`/`approvalTools` flow. WRITE tools always require human approval before they run, even if the agent's `approvalTools` is empty. In `observe` mode, WRITE tools are forwarded and logged with reason `observed:approval_required`. The ledger stores the access class in the model field as `server/tool#read` or `server/tool#write`.
 
+### Matching rules and what the gateway does not trust
+
+- Tool names are matched case-sensitively and byte-exact against `allowedTools`, `approvalTools` and `readTools`. `allowedTools` and `approvalTools` accept exact names, `server/*` or `*`; `readTools` accepts exact names and `*` globs. Upstream annotations such as `readOnlyHint` are never read: classification comes only from `readTools`.
+- An allowlist mismatch fails closed in enforce mode. `approvalTools` is a positive match, so it assumes the upstream server does not normalize tool names. If an upstream folds case or normalizes names, a variant that still matches a broad `readTools` glob but not the exact `approvalTools` entry is forwarded without approval. List sensitive read tools by exact name in `readTools` and keep them out of broad globs, or leave them out of `readTools` so they stay WRITE tools.
+- In `observe` mode WRITE tools do not wait for approval and allowlist failures are not enforced: the call is forwarded and journaled with an `observed:` reason. Observe mode is for measuring a rollout, not for protection.
+- Upstream redirects (HTTP 3xx) are never followed, on `/v1/chat/completions`, `/v1/messages` and `/mcp/*`: a followed redirect could carry provider keys and server headers to another host. A 3xx answer is refused and journaled as `upstream_unreachable`.
+- `/mcp/*` validates the `Origin` header on every method, before authentication, as the MCP Streamable HTTP transport requires. A request without `Origin` (non-browser agents) is unchanged. A request with any `Origin` that is not listed in `GARDAGENT_MCP_ALLOWED_ORIGINS` (comma-separated, exact match including port, empty by default) answers 403 and is written to the server log only, not to the ledger, because the ledger context is built after authentication.
+
 ## Enforcement modes
 
 `GARDAGENT_MODE` controls whether the gateway blocks requests or only records them:

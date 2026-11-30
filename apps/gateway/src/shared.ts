@@ -25,6 +25,22 @@ const limiters = new WeakMap<FastifyInstance, AgentRateLimiter>();
 
 const SESSION_HEADER = "x-opencode-session";
 
+/**
+ * Wrap a fetch so that upstream redirects are never followed: the gateway sends provider keys and
+ * server credentials in headers, and a followed redirect could carry them to another host. A 3xx
+ * answer is refused as an error, which callers already record as an unreachable upstream.
+ */
+export function noRedirectFetch(inner: typeof fetch): typeof fetch {
+  return (async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+    const response = await inner(input, { ...init, redirect: "manual" });
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`Upstream answered with a redirect (HTTP ${response.status}); redirects are never followed.`);
+    }
+    return response;
+  }) as typeof fetch;
+}
+
 /** Never forwarded to the provider, even if listed in the configuration. */
 const NEVER_FORWARD = new Set([
   "authorization",
