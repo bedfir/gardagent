@@ -29,6 +29,15 @@ reporting it.
 
 ## Security advisories
 
+### 2026-11-30 - fixed in 0.4.2 (affects 0.4.1 and earlier)
+
+Found by the gateway's own weekly review. No exploitation in the wild is known; none was looked for. Upgrade to 0.4.2; no migration is needed.
+
+1. **Upstream redirects were followed with credentials (medium, needs a hostile, compromised or misconfigured upstream).** Affected: 0.4.1 and earlier. The gateway sends the provider key (`/v1/chat/completions`, `/v1/messages`) and the configured MCP server headers (`/mcp/*`) to the upstream. If the upstream answered with an HTTP redirect, the request could be replayed to another host, which could expose those secrets. From 0.4.2 redirects are never followed: a 3xx answer is refused and journaled as `upstream_unreachable`. Workaround until you upgrade: only configure upstreams you control or trust, and rotate any key you suspect.
+2. **`/mcp/*` did not validate the `Origin` header (low).** Affected: 0.4.1 and earlier. The MCP Streamable HTTP transport requires servers to validate it against DNS rebinding. A bearer agent key was already required, so the practical exposure was small. From 0.4.2 a request carrying an `Origin` that is not listed in `GARDAGENT_MCP_ALLOWED_ORIGINS` (empty by default) answers 403. Requests without `Origin` are unchanged; if a browser-based MCP client of yours sends one, list it.
+
+Documentation clarified in 0.4.2: tool names are matched case-sensitively, and `approvalTools` assumes the upstream does not normalize tool names (see `docs/reference.md`). See the [changelog](CHANGELOG.md#042---2026-11-30).
+
 ### 2026-11-15 - fixed in 0.4.1 (affects 0.4.0)
 
 Two issues were found by an independent read-only review of the 0.4.0 tag. No exploitation in the wild is known; none was looked for. Upgrade to 0.4.1; no migration is needed.

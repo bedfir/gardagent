@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-30
+
+Security hardening, a documentation pass and CI pinning. No schema change and no change to the ledger format: upgrading from 0.4.1 needs no migration. Read the advisory in SECURITY.md.
+
 ### Security
 
 - Upstream redirects are no longer followed on `/v1/chat/completions`, `/v1/messages` and `/mcp/*` (`redirect: "manual"`); a 3xx answer is refused and journaled as `upstream_unreachable`. Before this change a malicious or misconfigured upstream could redirect a request, with its provider key or MCP server headers, to another host.
