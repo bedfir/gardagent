@@ -158,6 +158,8 @@ export interface GatewayConfig {
   approvalPollMs?: number;
   /** Additional case-insensitive key substrings to redact from approval summaries. */
   redactKeys?: string[];
+  /** Origins allowed to call /mcp/* from a browser context (lowercase, exact match). Empty = any request carrying an Origin header is refused. */
+  mcpAllowedOrigins?: string[];
   /** Append-only JSON Lines file receiving ledger rows the database could not take (GARDAGENT_LEDGER_SPOOL). */
   ledgerSpoolPath?: string;
   /** GARDAGENT_DB_OUTAGE. Only honored in observe mode (see failOpenActive). Default fail-closed. */
@@ -237,6 +239,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     upstreamTimeoutMs: Number(env.UPSTREAM_TIMEOUT_MS ?? 120_000),
     defaultMaxOutputTokens: Number(env.GARDAGENT_DEFAULT_MAX_OUTPUT_TOKENS ?? 1024),
     approvalTimeoutMs: Number(env.GARDAGENT_APPROVAL_TIMEOUT_MS ?? 120_000),
+    mcpAllowedOrigins: [...new Set((env.GARDAGENT_MCP_ALLOWED_ORIGINS ?? "").split(",").map((origin) => origin.trim().replace(/\/+$/, "").toLowerCase()).filter(Boolean))],
     redactKeys: [...new Set((env.GARDAGENT_REDACT_KEYS ?? "").split(",").map((key) => key.trim().toLowerCase()).filter(Boolean))],
     ledgerSpoolPath: env.GARDAGENT_LEDGER_SPOOL || "/app/spool/ledger.jsonl",
     dbOutage: parseDbOutage(env.GARDAGENT_DB_OUTAGE),

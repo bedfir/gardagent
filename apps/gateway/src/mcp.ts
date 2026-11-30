@@ -39,6 +39,19 @@ export function registerMcp(app: FastifyInstance, deps: McpDeps): void {
   const { config } = deps;
   const gov = createGovernance(app, deps);
 
+  // The MCP Streamable HTTP transport requires servers to validate Origin (DNS rebinding protection).
+  // Requests without an Origin header (non-browser agents) are unaffected. The check runs on every
+  // method, before authentication, so a refusal is logged but not written to the ledger.
+  const allowedOrigins = new Set(config.mcpAllowedOrigins ?? []);
+  app.addHook("onRequest", async (request, reply) => {
+    if (!request.url.startsWith("/mcp/")) return;
+    const origin = request.headers.origin;
+    if (origin === undefined) return;
+    if (typeof origin === "string" && allowedOrigins.has(origin.toLowerCase())) return;
+    request.log.warn({ origin: String(origin).slice(0, 200) }, "MCP request refused: Origin not allowed");
+    return reply.code(403).send(rpcError(null, -32000, "Origin not allowed."));
+  });
+
   app.route({ method: ["GET", "DELETE"], url: "/mcp/:server", handler: async (_request, reply) =>
     reply.header("allow", "POST").code(405).send(rpcError(null, -32000, "Only POST is supported.")) });
 

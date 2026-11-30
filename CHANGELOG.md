@@ -8,8 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- Upstream redirects are no longer followed on `/v1/chat/completions`, `/v1/messages` and `/mcp/*` (`redirect: "manual"`); a 3xx answer is refused and journaled as `upstream_unreachable`. Before this change a malicious or misconfigured upstream could redirect a request, with its provider key or MCP server headers, to another host.
+- `/mcp/*` validates the `Origin` header on every method (MCP Streamable HTTP requirement, DNS rebinding protection). Requests without `Origin` are unchanged; any other `Origin` answers 403 unless listed in the new `GARDAGENT_MCP_ALLOWED_ORIGINS`. Refusals are logged by the server and not written to the ledger.
 - Gate large declared and chunked POST bodies on /v1/* and /mcp/* by resolving agent keys before parsing; handlers authenticate afresh after parsing to enforce revocation, key rotation and current policy. Small declared bodies and non-POST methods perform no pre-parse lookup. Only active agents retain the 10 MiB limit, including agents verified through the bounded fail-open outage cache. Other bodies over 64 KiB receive the existing 413 body-limit error for both Content-Length and chunked transfers; small bodies keep their existing authentication and outage responses. Authentication failure accounting runs once per request.
 - Approval argument summaries now redact sensitive key values and recognized credential strings recursively before truncation. `GARDAGENT_REDACT_KEYS` adds operator-defined key substrings to the defaults. Ledger fingerprints and approval binding to the full arguments are unchanged. Existing approval rows keep their original summary and may contain credentials. Operators who need to purge them can stop the gateway, back up the database under their retention policy, and have a database administrator remove the affected rows from the `approvals` table before restarting. Removing pending rows prevents their decisions; clients must submit new calls. Ledger entries are retained unchanged. Rotate credentials exposed in historical summaries or exports as appropriate.
+
+### Documentation
+
+- Document tool name matching (case-sensitive, byte-exact, annotations ignored), the `approvalTools` limit when an upstream normalizes names, the meaning of observe mode, redirect handling and Origin validation; CI actions are now pinned to commit SHAs.
 
 ### Added
 
