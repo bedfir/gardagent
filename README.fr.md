@@ -110,7 +110,7 @@ lors d'un démarrage ultérieur modifie la connexion à la console ; les clés d
 Lorsqu'une version est publiée, son image est disponible dans le GitHub Container Registry :
 
 ```bash
-docker pull ghcr.io/bedfir/gardagent:<version>   # par exemple 0.4.1, ou "latest"
+docker pull ghcr.io/bedfir/gardagent:<version>   # par exemple 0.4.2, ou "latest"
 ```
 
 Cela ne fonctionne qu'après la première publication par le workflow de release ; jusque-là, compilez depuis les sources
